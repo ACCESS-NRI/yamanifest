@@ -266,8 +266,8 @@ class Manifest(object):
         # to 2 processes (which seems to work well on NCI Gadi)
         default_max_processes = 2
         if not max_processes:
-            max_processes = os.getenv("YAMANIFEST_HASH_MAX_PROCESSES", 
-                                      default=default_max_processes)
+            max_processes = int(os.getenv("YAMANIFEST_HASH_MAX_PROCESSES", 
+                                      default=default_max_processes))
 
         # But spawn at most as many processes as the number of cores, i.e., clamp any
         # user-supplied value (either in the env, or as a parameter) to the
@@ -275,7 +275,7 @@ class Manifest(object):
         max_processes = min(max_processes, self.numproc)
         
         # print("Spawning pool")
-        pool = mp.Pool(processes=self.numproc) #,maxtasksperchild=50)
+        pool = mp.Pool(processes=max_processes) #,maxtasksperchild=50)
 
         results = defaultdict(dict)
 
