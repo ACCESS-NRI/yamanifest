@@ -503,3 +503,70 @@ def test_binhash_nomtime():
         assert(not mf1.equals(mf2))
         assert(not mf1.equals(mf3))
         assert(mf2.equals(mf4))
+
+
+## The machinery for testing the ``max_processes`` in ``calc_hashes``
+class FakeResult:
+    def get(self):
+        return "hash"
+
+
+class FakePool:
+    instances = []
+
+    def __init__(self, processes):
+        self.processes = processes
+        self.__class__.instances.append(self)
+
+    def apply_async(self, *args, **kwargs):
+        return FakeResult()
+
+    def close(self):
+        pass
+
+    def join(self):
+        pass
+
+
+def make_manifest(monkeypatch, numproc=8):
+    monkeypatch.setattr(mf.mp, "Pool", FakePool)
+    FakePool.instances = []
+    manifest = mf.Manifest(None)
+    manifest.numproc = numproc
+    manifest.data["file"] = {"fullpath": "/tmp/file"}
+    return manifest
+
+
+def test_calc_hashes_uses_explicit_process_limit(monkeypatch):
+    manifest = make_manifest(monkeypatch)
+    manifest.calc_hashes(["file"], ["md5"], max_processes=2)
+    assert FakePool.instances[0].processes == 2
+
+
+def test_calc_hashes_reads_process_limit_from_environment(monkeypatch):
+    manifest = make_manifest(monkeypatch)
+    monkeypatch.setenv("YAMANIFEST_HASH_MAX_PROCESSES", "3")
+    manifest.calc_hashes(["file"], ["md5"])
+    assert FakePool.instances[0].processes == 3
+
+
+def test_calc_hashes_clamps_process_limit_to_cpu_count(monkeypatch):
+    manifest = make_manifest(monkeypatch, numproc=4)
+    monkeypatch.setenv("YAMANIFEST_HASH_MAX_PROCESSES", "99")
+    manifest.calc_hashes(["file"], ["md5"])
+    assert FakePool.instances[0].processes == 4
+
+
+def test_explicit_process_limit_overrides_environment(monkeypatch):
+    manifest = make_manifest(monkeypatch)
+    monkeypatch.setenv("YAMANIFEST_HASH_MAX_PROCESSES", "6")
+    manifest.calc_hashes(["file"], ["md5"], max_processes=2)
+    assert FakePool.instances[0].processes == 2
+
+
+def test_default_process_limit_is_two(monkeypatch):
+    manifest = make_manifest(monkeypatch, numproc=8)
+    monkeypatch.delenv("YAMANIFEST_HASH_MAX_PROCESSES", raising=False)
+    manifest.calc_hashes(["file"], ["md5"])
+    assert FakePool.instances[0].processes == 2
+
