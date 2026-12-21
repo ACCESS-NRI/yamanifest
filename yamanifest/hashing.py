@@ -32,8 +32,14 @@ one_hundred_megabytes = 104857600
 # List of supported hashes and the ordering used to determine relative expense of
 # calculation
 supported_hashes = [
-    'binhash-xxh','binhash', 'binhash-nomtime', 'md5', 'sha1', 'sha224', 'sha256', 'sha384', 'sha512'
+    'binhash-xxh','binhash', 'binhash-nomtime', 'md5', 'sha1', 'sha224', 'sha256', 'sha384', 'sha512',
+    'mtimesize',
 ]
+
+def _mtimesize(path):
+    stat = os.stat(path)
+    mtimesize = f"{path}:{stat.st_mtime_ns}:{stat.st_size}"
+    return hashlib.md5(mtimesize.encode()).hexdigest()
 
 def _binhash(path, size, include_mtime, use_xxh=False):
 
@@ -79,6 +85,8 @@ def hash(path, hashfn, size=one_hundred_megabytes):
             return _binhash(path, one_hundred_megabytes, True)
         elif hashfn == 'binhash-nomtime':
             return _binhash(path, one_hundred_megabytes, False)
+        elif hashfn == 'mtimesize':
+            return _mtimesize(path)
         else:
             return _hashlib(path, hashfn)
     except IOError as e:
