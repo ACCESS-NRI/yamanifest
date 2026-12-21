@@ -503,3 +503,23 @@ def test_binhash_nomtime():
         assert(not mf1.equals(mf2))
         assert(not mf1.equals(mf3))
         assert(mf2.equals(mf4))
+
+def test_mtimesize():
+
+    with cd(os.path.join('test','testfiles_copy')):
+
+        mf1 = mf.Manifest('mf1.yaml')
+        mf2 = mf.Manifest('mf2.yaml')
+
+        for filepath in glob.glob('*.bin'):
+            mf1.add(filepath, hashfn='mtimesize')
+            mf2.add(filepath, hashfn='mtimesize')
+
+        assert(mf1.equals(mf2))
+
+        mf3 = mf.Manifest('mf3.yaml')
+        for filepath in glob.glob('*.bin'):
+            touch(filepath)
+            mf3.add(filepath, hashfn='mtimesize')
+
+        assert(not mf1.equals(mf3))

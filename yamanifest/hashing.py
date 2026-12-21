@@ -29,11 +29,19 @@ import sys
 length=io.DEFAULT_BUFFER_SIZE
 one_hundred_megabytes = 104857600
 
-# List of supported hashes and the ordering used to determine relative expense of
-# calculation
-supported_hashes = [
-    'binhash-xxh','binhash', 'binhash-nomtime', 'md5', 'sha1', 'sha224', 'sha256', 'sha384', 'sha512'
-]
+# Hashes computed from file metadata only (no content read)
+METADATA_HASHES = ['mtimesize']
+
+# Hashes computed from file content (read the file)
+CONTENT_HASHES = ['binhash-xxh','binhash', 'binhash-nomtime', 'md5', 'sha1', 'sha224', 'sha256', 'sha384', 'sha512']
+
+# List of supported hashes and the ordering used to determine relative expense of calculation
+supported_hashes = METADATA_HASHES + CONTENT_HASHES
+
+def _mtimesize(path):
+    stat = os.stat(path)
+    mtimesize = f"{path}:{stat.st_mtime}:{stat.st_size}"
+    return xxhash.xxh3_64_hexdigest(mtimesize.encode())
 
 def _binhash(path, size, include_mtime, use_xxh=False):
 
@@ -41,9 +49,10 @@ def _binhash(path, size, include_mtime, use_xxh=False):
 
     with io.open(path, mode="rb") as fd:
         # Size limited hashing, so prepend the filename, size and optionally modification time 
-        hashstring = os.path.basename(path) + str(os.path.getsize(path))
+        stat = os.stat(path)
+        hashstring = os.path.basename(path) + str(stat.st_size)
         if include_mtime:
-            hashstring +=str(os.path.getmtime(path))
+            hashstring +=str(stat.st_mtime)
         m.update(hashstring.encode())
         tot = 0
         for chunk in iter(lambda: fd.read(length), b''):
@@ -79,6 +88,8 @@ def hash(path, hashfn, size=one_hundred_megabytes):
             return _binhash(path, one_hundred_megabytes, True)
         elif hashfn == 'binhash-nomtime':
             return _binhash(path, one_hundred_megabytes, False)
+        elif hashfn == 'mtimesize':
+            return _mtimesize(path)
         else:
             return _hashlib(path, hashfn)
     except IOError as e:

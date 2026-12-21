@@ -26,11 +26,10 @@ import os
 import sys
 import yaml
 import copy
-import subprocess
 import multiprocessing as mp
 from collections import defaultdict
 
-from .hashing import hash, supported_hashes
+from .hashing import hash, METADATA_HASHES
 from yamanifest.utils import find_files
 
 class HashExists(Exception):
@@ -261,24 +260,29 @@ class Manifest(object):
         """
         Calculate hash values for a number of filepaths and hash function combinations
         """
-        
-        # print("Spawning pool")
-        pool = mp.Pool(processes=self.numproc) #,maxtasksperchild=50)
-
         results = defaultdict(dict)
+        content_jobs = []
 
-        # print("Queuing jobs")
-        for filepath, fn in zip(filepaths,hashfns):
-            results[filepath][fn] = pool.apply_async(hash, args=(self.data[filepath]["fullpath"], fn))
+        for filepath, fn in zip(filepaths, hashfns):
+            if fn in METADATA_HASHES:
+                # stat-only: cheaper inline than sending to a process pool
+                results[filepath][fn] = hash(self.data[filepath]["fullpath"], fn)
+            else:
+                # For hash requiring file content, send to a process pool
+                content_jobs.append((filepath, fn))
 
-        pool.close()
-        pool.join()
+        if content_jobs:
+            pool = mp.Pool(processes=self.numproc)
+            async_results = [
+                (fp, fn, pool.apply_async(hash, args=(self.data[fp]["fullpath"], fn)))
+                for fp, fn in content_jobs
+            ]
+            pool.close()
+            pool.join()
 
-        # print("Retrieving results")
-        for filepath, fn in zip(filepaths,hashfns):
-            # Get result of multiprocessing step. Be careful altering this
-            # loop, as this is saving the result back to the dictionary
-            results[filepath][fn] = results[filepath][fn].get()
+            # Retrieve results from async
+            for fp, fn, r in async_results:
+                results[fp][fn] = r.get()
 
         return results
 
