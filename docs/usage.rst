@@ -198,6 +198,7 @@ The following hash algorithms are supported:
 - ``sha1`` - `SHA-1 <https://en.wikipedia.org/wiki/SHA-1>`_
 - ``sha256`` - `SHA-256 <SHA2_>`_
 - ``sha512`` - `SHA-512 <SHA2_>`_
+- ``mtimesize`` - File fullpath, modification time and size. Not suitable for file verification across filesystems.
 
 .. _SHA2: https://en.wikipedia.org/wiki/SHA-2
 
