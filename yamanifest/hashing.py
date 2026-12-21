@@ -36,7 +36,7 @@ METADATA_HASHES = ['mtimesize']
 CONTENT_HASHES = ['binhash-xxh','binhash', 'binhash-nomtime', 'md5', 'sha1', 'sha224', 'sha256', 'sha384', 'sha512']
 
 # List of supported hashes and the ordering used to determine relative expense of calculation
-supported_hashes = CONTENT_HASHES + METADATA_HASHES
+supported_hashes = METADATA_HASHES + CONTENT_HASHES
 
 def _mtimesize(path):
     stat = os.stat(path)
