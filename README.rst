@@ -64,10 +64,11 @@ Develop
 
 Development install::
 
-    git checkout https://github.com/ACCESS-NRI/yamanifest
+    git clone https://github.com/ACCESS-NRI/yamanifest
     cd yamanifest
-    conda env create -f .conda/env_dev.yml
-    source activate yamanifest-dev
+    python -m venv .venv
+    source .venv/bin/activate
+    pip install -e ".[test]"
 
 Run tests::
 
