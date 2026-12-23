@@ -194,6 +194,7 @@ The following hash algorithms are supported:
 
 - ``binhash`` - Change detection hash only. Not suitable for file verification across filesystems.
 - ``binhash-xxh`` - xxHash version of binhash. 
+- ``binhash-nomtime`` - Version of binhash that ignores file modification time.
 - ``md5`` - `MD5 <https://en.wikipedia.org/wiki/MD5>`_ (default)
 - ``sha1`` - `SHA-1 <https://en.wikipedia.org/wiki/SHA-1>`_
 - ``sha256`` - `SHA-256 <SHA2_>`_
